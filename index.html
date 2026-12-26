@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>메이플스토리 메소 저금 체크 캘린더</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #263449;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.16);
+      --danger: #ef4444;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Malgun Gothic", sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-wrap p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary {
+      background: var(--accent);
+      color: #111827;
+      border-color: var(--accent);
+    }
+    button.danger:hover { border-color: var(--danger); color: #fecaca; }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-top { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #e2e8f0;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    input[type="date"], input[type="text"], input[type="number"] {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus { border-color: var(--accent); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .stat .label { font-size: 0.78rem; color: var(--muted); }
+    .stat .value { font-size: 1.15rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+    .stat .value.accent { color: var(--accent); }
+    .stat .value.ok { color: var(--ok); }
+
+    .progress-wrap {
+      margin-top: 12px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #22c55e);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .tab-group { display: flex; gap: 6px; }
+    .tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .dow {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 6px 0;
+      font-weight: 600;
+    }
+    .dow.thu { color: var(--accent); }
+
+    .day {
+      min-height: 76px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: 0.12s ease;
+    }
+    .day:hover { border-color: var(--accent); }
+    .day.other-month { opacity: 0.35; }
+    .day.thu-reset { border-color: rgba(245, 158, 11, 0.55); }
+    .day.week-done { background: var(--ok-soft); border-color: rgba(34, 197, 94, 0.5); }
+    .day.today { box-shadow: 0 0 0 2px var(--accent) inset; }
+
+    .day-num {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      padding: 2px 5px;
+      border-radius: 6px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .day-foot {
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .week-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .week-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 140px 110px;
+      gap: 10px;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    @media (max-width: 680px) {
+      .week-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    .week-row.done {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: var(--ok-soft);
+    }
+
+    .hidden { display: none !important; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-wrap">
+        <h1>🪙 메이플스토리 메소 저금 체크 캘린더</h1>
+        <p>매주 목요일 00:00 보스 초기화 기준 · 브라우저 로컬 저장 (localStorage)</p>
+      </div>
+      <div class="actions">
+        <button id="btnExport">JSON 백업</button>
+        <button id="btnImport">JSON 복원</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" />
+        <button id="btnReset" class="danger">초기화</button>
+      </div>
+    </header>
+
+    <div class="grid-top">
+      <section class="card">
+        <h2>저금 설정</h2>
+        <div class="form-grid">
+          <label>
+            저금 시작일
+            <input type="date" id="startDate" />
+          </label>
+          <label>
+            매주 목표 메소 (예: 10억, 5억 5000만)
+            <input type="text" id="weeklyGoal" placeholder="10억" />
+          </label>
+          <label>
+            최종 목표 메소 (선택)
+            <input type="text" id="finalGoal" placeholder="100억" />
+          </label>
+          <label>
+            현재 기준 주차 자동 계산
+            <input type="text" id="currentWeekInfo" readonly />
+          </label>
+        </div>
+        <div class="actions" style="margin-top: 12px;">
+          <button class="primary" id="btnSaveSettings">설정 저장</button>
+          <button id="btnCheckCurrent">이번 주 저금 완료 체크</button>
+        </div>
+        <p class="hint">※ 금액은 <code>10억</code>, <code>3억 5000만</code>, <code>1000000000</code> 형식 모두 인식합니다.</p>
+      </section>
+
+      <section class="card">
+        <h2>저금 현황</h2>
+        <div class="stats">
+          <div class="stat">
+            <div class="label">현재까지 모아야 할 금액</div>
+            <div class="value accent" id="statRequired">0 메소</div>
+          </div>
+          <div class="stat">
+            <div class="label">누적 저금 완료 금액</div>
+            <div class="value ok" id="statSaved">0 메소</div>
+          </div>
+          <div class="stat">
+            <div class="label">차액 (달성 / 부족)</div>
+            <div class="value" id="statDiff">0 메소</div>
+          </div>
+          <div class="stat">
+            <div class="label">성공 주차 / 경과 주차</div>
+            <div class="value" id="statWeeks">0 / 0주</div>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted); margin-bottom:5px;">
+            <span id="progressLabel">누적 목표 대비 달성률</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="tabs">
+        <div class="tab-group">
+          <button class="tab active" id="tabCal">캘린더 보기</button>
+          <button class="tab" id="tabList">주차별 리스트</button>
+        </div>
+        <div style="font-size:0.82rem; color:var(--muted);">날짜를 클릭하면 해당 주차의 저금 성공 여부를 토글합니다.</div>
+      </div>
+
+      <div id="viewCal">
+        <div class="cal-header">
+          <button id="prevMonth">◀ 이전 달</button>
+          <strong id="monthTitle" style="font-size:1.05rem;"></strong>
+          <button id="nextMonth">다음 달 ▶</button>
+        </div>
+        <div class="cal-grid" id="calDow"></div>
+        <div class="cal-grid" id="calDays" style="margin-top:6px;"></div>
+      </div>
+
+      <div id="viewList" class="hidden">
+        <div class="week-list" id="weekList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "maple_meso_savings_v1";
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function toYMD(d) {
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function parseYMD(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+    // 해당 날짜가 속한 보스 주간(목요일 00:00 시작 ~ 수요일 23:59 종료)의 목요일 반환
+    function getBossWeekStart(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const day = d.getDay(); // 0=일, 4=목
+      const diff = (day >= 4) ? (day - 4) : (day + 3);
+      d.setDate(d.getDate() - diff);
+      return d;
+    }
+    function addDays(date, n) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      d.setDate(d.getDate() + n);
+      return d;
+    }
+
+    function parseMeso(input) {
+      if (typeof input === "number") return Math.max(0, Math.floor(input));
+      const s = String(input || "").replace(/,/g, "").replace(/메소/g, "").trim();
+      if (!s) return 0;
+      if (/^\d+$/.test(s)) return Number(s);
+      let total = 0;
+      const eokMatch = s.match(/([\d.]+)\s*억/);
+      const manMatch = s.match(/([\d.]+)\s*만/);
+      if (eokMatch) total += parseFloat(eokMatch[1]) * 100000000;
+      if (manMatch) total += parseFloat(manMatch[1]) * 10000;
+      if (!eokMatch && !manMatch) {
+        const num = parseFloat(s.replace(/[^\d.]/g, ""));
+        if (!isNaN(num)) total = num;
+      }
+      return Math.max(0, Math.floor(total));
+    }
+
+    function formatMeso(num) {
+      const n = Math.floor(Math.abs(num));
+      const sign = num < 0 ? "-" : "";
+      const eok = Math.floor(n / 100000000);
+      const man = Math.floor((n % 100000000) / 10000);
+      const rest = n % 10000;
+      const parts = [];
+      if (eok > 0) parts.push(`${eok.toLocaleString()}억`);
+      if (man > 0) parts.push(`${man.toLocaleString()}만`);
+      if (rest > 0 || parts.length === 0) parts.push(`${rest.toLocaleString()}`);
+      return `${sign}${parts.join(" ")} 메소`;
+    }
+
+    const today = new Date();
+    const defaultWeekStart = toYMD(getBossWeekStart(today));
+
+    let state = loadState();
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            startDate: parsed.startDate || defaultWeekStart,
+            weeklyGoal: Number(parsed.weeklyGoal) || 1000000000,
+            finalGoal: Number(parsed.finalGoal) || 0,
+            records: parsed.records || {}
+          };
+        }
+      } catch (e) {}
+      return {
+        startDate: defaultWeekStart,
+        weeklyGoal: 1000000000,
+        finalGoal: 10000000000,
+        records: {}
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getWeekNumber(weekStartStr) {
+      const startBase = getBossWeekStart(parseYMD(state.startDate));
+      const target = parseYMD(weekStartStr);
+      const diffDays = Math.round((target - startBase) / 86400000);
+      return Math.floor(diffDays / 7) + 1;
+    }
+
+    function toggleWeek(weekStartStr) {
+      if (state.records[weekStartStr]?.done) {
+        delete state.records[weekStartStr];
+      } else {
+        state.records[weekStartStr] = {
+          done: true,
+          amount: state.weeklyGoal,
+          checkedAt: new Date().toISOString()
+        };
+      }
+      saveState();
+      render();
+    }
+
+    function renderSettings() {
+      document.getElementById("startDate").value = state.startDate;
+      document.getElementById("weeklyGoal").value = formatMeso(state.weeklyGoal).replace(" 메소", "");
+      document.getElementById("finalGoal").value = state.finalGoal ? formatMeso(state.finalGoal).replace(" 메소", "") : "";
+      const curStart = toYMD(getBossWeekStart(today));
+      const wk = getWeekNumber(curStart);
+      document.getElementById("currentWeekInfo").value = wk >= 1 ? `${wk}주차 (${curStart} 목~)` : `시작 전 (${curStart})`;
+    }
+
+    function renderStats() {
+      const startBase = getBossWeekStart(parseYMD(state.startDate));
+      const curStart = getBossWeekStart(today);
+      const elapsedWeeks = curStart >= startBase ? Math.floor(Math.round((curStart - startBase) / 86400000) / 7) + 1 : 0;
+
+      const required = elapsedWeeks * state.weeklyGoal;
+      let saved = 0;
+      let doneWeeks = 0;
+      Object.entries(state.records).forEach(([k, v]) => {
+        if (v && v.done && parseYMD(k) >= startBase) {
+          doneWeeks++;
+          saved += Number(v.amount || state.weeklyGoal);
+        }
+      });
+      const diff = saved - required;
+
+      document.getElementById("statRequired").textContent = formatMeso(required);
+      document.getElementById("statSaved").textContent = formatMeso(saved);
+      const diffEl = document.getElementById("statDiff");
+      diffEl.textContent = (diff >= 0 ? "+" : "") + formatMeso(diff);
+      diffEl.className = "value " + (diff >= 0 ? "ok" : "accent");
+      document.getElementById("statWeeks").textContent = `${doneWeeks} / ${elapsedWeeks}주`;
+
+      const targetBase = state.finalGoal > 0 ? state.finalGoal : required;
+      const pct = targetBase > 0 ? Math.min(100, Math.round((saved / targetBase) * 100)) : 0;
+      document.getElementById("progressLabel").textContent = state.finalGoal > 0 ? "최종 목표 대비 달성률" : "현재 누적 목표 대비 달성률";
+      document.getElementById("progressPct").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    function renderCalendar() {
+      document.getElementById("monthTitle").textContent = `${viewYear}년 ${viewMonth + 1}월`;
+      const dowEl = document.getElementById("calDow");
+      if (!dowEl.children.length) {
+        const dows = ["일", "월", "화", "수", "목", "금", "토"];
+        dowEl.innerHTML = dows.map((d, i) => `<div class="dow ${i === 4 ? "thu" : ""}">${d}${i === 4 ? " (초기화)" : ""}</div>`).join("");
+      }
+
+      const daysEl = document.getElementById("calDays");
+      daysEl.innerHTML = "";
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const startOffset = firstDay.getDay();
+      const startCell = addDays(firstDay, -startOffset);
+      const todayStr = toYMD(today);
+
+      for (let i = 0; i < 42; i++) {
+        const d = addDays(startCell, i);
+        const ymd = toYMD(d);
+        const weekStartStr = toYMD(getBossWeekStart(d));
+        const wkNum = getWeekNumber(weekStartStr);
+        const isDone = Boolean(state.records[weekStartStr]?.done);
+        const isThu = d.getDay() === 4;
+        const isOther = d.getMonth() !== viewMonth;
+
+        const cell = document.createElement("div");
+        cell.className = "day"
+          + (isOther ? " other-month" : "")
+          + (isThu ? " thu-reset" : "")
+          + (isDone && wkNum >= 1 ? " week-done" : "")
+          + (ymd === todayStr ? " today" : "");
+
+        const badge = isDone && wkNum >= 1
+          ? `<span class="badge ok">성공</span>`
+          : (isThu ? `<span class="badge">초기화</span>` : "");
+
+        const footText = wkNum >= 1
+          ? `${wkNum}주차${isDone ? " ✓" : ""}`
+          : "시작 전";
+
+        cell.innerHTML = `
+          <div class="day-num">
+            <span>${d.getDate()}</span>
+            ${badge}
+          </div>
+          <div class="day-foot">${footText}</div>
+        `;
+        cell.addEventListener("click", () => toggleWeek(weekStartStr));
+        daysEl.appendChild(cell);
+      }
+    }
+
+    function renderWeekList() {
+      const listEl = document.getElementById("weekList");
+      listEl.innerHTML = "";
+      const startBase = getBossWeekStart(parseYMD(state.startDate));
+      const curStart = getBossWeekStart(today);
+      const totalWeeks = Math.max(12, Math.floor(Math.round((curStart - startBase) / 86400000) / 7) + 5);
+
+      for (let i = 0; i < totalWeeks; i++) {
+        const ws = addDays(startBase, i * 7);
+        const we = addDays(ws, 6);
+        const wsStr = toYMD(ws);
+        const isDone = Boolean(state.records[wsStr]?.done);
+        const amt = state.records[wsStr]?.amount ?? state.weeklyGoal;
+
+        const row = document.createElement("div");
+        row.className = "week-row" + (isDone ? " done" : "");
+        row.innerHTML = `
+          <strong>${i + 1}주차</strong>
+          <span style="font-size:0.86rem; color:var(--muted);">${wsStr} (목) ~ ${toYMD(we)} (수)</span>
+          <span style="font-size:0.86rem; font-weight:600;">${formatMeso(amt)}</span>
+          <button class="${isDone ? "" : "primary"}">${isDone ? "완료 취소" : "저금 성공"}</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => toggleWeek(wsStr));
+        listEl.appendChild(row);
+      }
+    }
+
+    function render() {
+      renderSettings();
+      renderStats();
+      renderCalendar();
+      renderWeekList();
+    }
+
+    document.getElementById("btnSaveSettings").addEventListener("click", () => {
+      const sd = document.getElementById("startDate").value;
+      const wg = parseMeso(document.getElementById("weeklyGoal").value);
+      const fg = parseMeso(document.getElementById("finalGoal").value);
+      if (sd) state.startDate = sd;
+      if (wg > 0) state.weeklyGoal = wg;
+      state.finalGoal = fg;
+      saveState();
+      render();
+    });
+
+    document.getElementById("btnCheckCurrent").addEventListener("click", () => {
+      const curStart = toYMD(getBossWeekStart(today));
+      state.records[curStart] = { done: true, amount: state.weeklyGoal, checkedAt: new Date().toISOString() };
+      saveState();
+      render();
+    });
+
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+    });
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    });
+
+    document.getElementById("tabCal").addEventListener("click", () => {
+      document.getElementById("tabCal").classList.add("active");
+      document.getElementById("tabList").classList.remove("active");
+      document.getElementById("viewCal").classList.remove("hidden");
+      document.getElementById("viewList").classList.add("hidden");
+    });
+    document.getElementById("tabList").addEventListener("click", () => {
+      document.getElementById("tabList").classList.add("active");
+      document.getElementById("tabCal").classList.remove("active");
+      document.getElementById("viewList").classList.remove("hidden");
+      document.getElementById("viewCal").classList.add("hidden");
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `maple-meso-backup-${toYMD(today)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("btnImport").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data && data.startDate) {
+            state = {
+              startDate: data.startDate,
+              weeklyGoal: Number(data.weeklyGoal) || 1000000000,
+              finalGoal: Number(data.finalGoal) || 0,
+              records: data.records || {}
+            };
+            saveState();
+            render();
+            alert("백업 데이터를 복원했습니다.");
+          }
+        } catch (err) {
+          alert("올바른 JSON 백업 파일이 아닙니다.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      if (confirm("모든 저금 기록과 설정을 초기화할까요?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
